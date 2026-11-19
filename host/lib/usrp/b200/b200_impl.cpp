@@ -758,8 +758,12 @@ b200_impl::b200_impl(
     ////////////////////////////////////////////////////////////////////
     // front panel gpio
     ////////////////////////////////////////////////////////////////////
+    // The front-panel pins start as inputs, as the DDR property below says.
+    // As outputs they would be driven low from here until the application
+    // configures them, on every initialization.
     _radio_perifs[0].fp_gpio = gpio_atr_3000::make(_radio_perifs[0].ctrl,
-        gpio_atr_offsets::make_default(TOREG(SR_FP_GPIO), RB32_FP_GPIO));
+        gpio_atr_offsets::make_default(TOREG(SR_FP_GPIO), RB32_FP_GPIO),
+        true /* start_as_inputs */);
     for (const auto& attr : gpio_attr_map) {
         switch (attr.first) {
             case usrp::gpio_atr::GPIO_SRC:

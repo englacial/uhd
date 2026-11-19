@@ -73,8 +73,14 @@ public:
      *
      * \param iface register iface to GPIO ATR registers
      * \param registers Register offsets
+     * \param start_as_inputs leave all pins as inputs instead of making them
+     *        outputs, and release them before the level registers are cleared.
+     *        For pins that drive external hardware: a pin is then never driven
+     *        low by the initialization itself.
      */
-    static sptr make(uhd::wb_iface::sptr iface, gpio_atr_offsets registers);
+    static sptr make(uhd::wb_iface::sptr iface,
+        gpio_atr_offsets registers,
+        const bool start_as_inputs = false);
 
     /*!
      * Select the ATR mode for all bits in the mask
