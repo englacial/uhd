@@ -55,7 +55,9 @@ gpio_atr_offsets gpio_atr_offsets::make_write_only(
 class gpio_atr_3000_impl : public gpio_atr_3000
 {
 public:
-    gpio_atr_3000_impl(wb_iface::sptr iface, const gpio_atr_offsets registers)
+    gpio_atr_3000_impl(wb_iface::sptr iface,
+        const gpio_atr_offsets registers,
+        const bool start_as_inputs = false)
         : _iface(iface)
         , _rb_addr(registers.readback)
         , _atr_idle_reg(registers.idle, _atr_disable_reg)
@@ -65,6 +67,12 @@ public:
         , _ddr_reg(registers.ddr)
         , _atr_disable_reg(registers.disable)
     {
+        if (start_as_inputs) {
+            // The FPGA keeps its registers between sessions. Release the pins
+            // (DDR = 0) first, so that a pin left as an output by an earlier
+            // session is not driven with the level registers cleared below.
+            _ddr_reg.initialize(*_iface, true);
+        }
         _atr_idle_reg.initialize(*_iface, true);
         _atr_rx_reg.initialize(*_iface, true);
         _atr_tx_reg.initialize(*_iface, true);
@@ -328,14 +336,17 @@ protected:
     }
 };
 
-gpio_atr_3000::sptr gpio_atr_3000::make(wb_iface::sptr iface, gpio_atr_offsets registers)
+gpio_atr_3000::sptr gpio_atr_3000::make(
+    wb_iface::sptr iface, gpio_atr_offsets registers, const bool start_as_inputs)
 {
     gpio_atr_3000::sptr gpio_iface =
-        std::make_shared<gpio_atr_3000_impl>(iface, registers);
+        std::make_shared<gpio_atr_3000_impl>(iface, registers, start_as_inputs);
     if (registers.is_writeonly()) {
         gpio_iface->set_gpio_ddr(DDR_OUTPUT, MASK_SET_ALL);
     }
-    gpio_iface->set_gpio_ddr(DDR_OUTPUT, MASK_SET_ALL);
+    if (not start_as_inputs) {
+        gpio_iface->set_gpio_ddr(DDR_OUTPUT, MASK_SET_ALL);
+    }
     return gpio_iface;
 }
 
